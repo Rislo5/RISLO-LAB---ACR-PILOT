@@ -54,11 +54,11 @@ jobs:
           $files = $payload.GetMethod('Files').Invoke($null,$null)
           $hashes = $payload.GetField('Hashes').GetValue($null)
           $deploy = $setup.GetType('Rislo.Install',$true).GetMethod('Deploy',[Reflection.BindingFlags]'NonPublic,Static')
-          $target = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString('N'))
+          $target = [IO.Path]::Combine($env:RUNNER_TEMP,[guid]::NewGuid().ToString('N'))
           $params = New-Object 'object[]' 3
-          $params[0]=$target
-          $params[1]=$files
-          $params[2]=$hashes
+          $params[0]=$target.PSObject.BaseObject
+          $params[1]=$files.PSObject.BaseObject
+          $params[2]=$hashes.PSObject.BaseObject
           $exe = $deploy.Invoke($null,$params)
           if (($deploy.Invoke($null,$params)) -ne $exe) { throw 'Repeated deployment changed path' }
           if ((Get-FileHash -LiteralPath $exe).Hash -ne (Get-FileHash -LiteralPath 'out/ACR Pilot.exe').Hash) { throw 'Payload mismatch' }
@@ -72,10 +72,12 @@ jobs:
             if ($button.Count -ne 1) { throw 'Dashboard failed to load' }
             $timer = $form.GetType().GetField('monitor',[Reflection.BindingFlags]'NonPublic,Instance').GetValue($form)
             if (-not $timer.Enabled -or $timer.Interval -ne 4000) { throw 'Unexpected monitor state' }
+            $script:ticks = 0
+            $timer.add_Tick({ $script:ticks++ })
             $form.WindowState='Minimized'
             $deadline = [DateTime]::UtcNow.AddSeconds(5)
             while ([DateTime]::UtcNow -lt $deadline) { [Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
-            if (-not $timer.Enabled) { throw 'Monitor stopped when minimized' }
+            if (-not $timer.Enabled -or $script:ticks -lt 1) { throw 'Monitor stopped when minimized' }
             Write-Host 'PASS isolated deployment, repeat deployment, WinForms dashboard, minimized monitor'
           } finally { $form.Close(); $form.Dispose() }
           Write-Host 'No game, ETW capture, physical controller or handheld benchmark in this job.'
