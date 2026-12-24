@@ -1,0 +1,43 @@
+# Build and test output
+/out/
+/app/
+/componenti/
+/bin/
+/obj/
+*.exe
+*.dll
+*.pdb
+*.zip
+*.nupkg
+*.msi
+*.tmp
+*.bak
+*.user
+*.suo
+.vs/
+.idea/
+.DS_Store
+
+# Local sessions and game files
+Misure/
+ACR-Quick-02/
+*.ini
+*.csv
+*.etl
+*.log
+registro.txt
+Risultato.*
+synthetic.json
+*.pak
+*.ucas
+*.utoc
+*.gpx
+*.geojson
+
+# Secrets and signing material
+.env
+.env.*
+*.key
+*.pem
+*.pfx
+*.p12
