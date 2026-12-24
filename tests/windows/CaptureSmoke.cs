@@ -22,6 +22,17 @@ class CaptureSmoke {
                 if(File.Exists(path))using(var reader=File.OpenText(path)){
                     for(int i=0;i<3;i++)Console.WriteLine(reader.ReadLine());
                 }
+                if(!File.Exists(path)){
+                    // Headless runners can emit DXGI events without reporting display completions.
+                    var tool=Path.GetFullPath(@"componenti\PresentMon-2.6.1-x64.exe");
+                    using(var probe=Process.Start(new ProcessStartInfo(tool,"--process_id "+render.Id+" --session_name RisloDiagnostic --timed 6 --terminate_after_timed --no_track_display --no_track_input --no_console_stats --v1_metrics --output_file probe.csv"){UseShellExecute=false})){
+                        probe.WaitForExit(12000);
+                        if(File.Exists("probe.csv"))using(var rd=File.OpenText("probe.csv")){
+                            Console.WriteLine("DIAGNOSTIC DXGI only, NOT visible frames");
+                            for(int i=0;i<3;i++)Console.WriteLine(rd.ReadLine());
+                        }
+                    }
+                }
                 return 1;
             }finally{if(!render.HasExited){render.Kill();render.WaitForExit(4000);}}
         }

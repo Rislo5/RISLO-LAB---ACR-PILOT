@@ -17,7 +17,7 @@ int main() {
     desc.OutputWindow=h;
     desc.SampleDesc.Count=1;
     desc.Windowed=TRUE;
-    desc.SwapEffect=DXGI_SWAP_EFFECT_DISCARD;
+    desc.SwapEffect=DXGI_SWAP_EFFECT_FLIP_DISCARD;
     ComPtr<ID3D11Device> dev;
     ComPtr<ID3D11DeviceContext> ctx;
     ComPtr<IDXGISwapChain> swap;

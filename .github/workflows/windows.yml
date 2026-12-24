@@ -100,7 +100,7 @@ jobs:
             if (-not $timer.Enabled -or $script:ticks -lt 1) { throw 'Monitor stopped when minimized' }
             Write-Host 'PASS isolated deployment, repeat deployment, WinForms dashboard, minimized monitor'
           } finally { $form.Close(); $form.Dispose() }
-          Write-Host 'No game, ETW capture, physical controller or handheld benchmark in this job.'
+          Write-Host 'This UI check uses no game or physical controller.'
       - name: Compile synthetic Direct3D workload and capture harness
         shell: cmd
         working-directory: out
