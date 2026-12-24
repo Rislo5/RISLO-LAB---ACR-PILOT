@@ -1,0 +1,62 @@
+RISLO LAB  /  ACR Pilot 0.4.0-rc1
+Candidato di prova, Windows 11 x64. Software sperimentale non firmato.
+Non aggirare SmartScreen, antivirus o restrizioni del computer.
+
+INSTALLAZIONE
+Chiudi Pilot e ACR. Avvia il setup normalmente e conferma. Viene installato
+per il solo utente in %LOCALAPPDATA%\Programs\RISLO LAB\ACR Pilot\0.4.0-rc1.
+Cerca ACR Pilot 0.4 RC1 in Start. Se il collegamento manca riapri il setup.
+Non è previsto l'avvio con Windows. Il setup non cambia il gioco.
+
+VERIFICA SENZA BENCHMARK
+1. Avvia il programma con l'account usato nella versione precedente.
+   Premi Copia stato se vuoi verificare prima la situazione iniziale.
+   Una copia precedente consente il confronto con A, ma da sola non prova
+   l'autore di una modifica. Se vedi Ora B non applicare una seconda modifica.
+2. Se non hai alcun profilo attivo, con ACR chiuso premi Profilo rapido.
+   Controlla la proposta. Per ridurre il carico, scala di rendering -5 punti.
+   Per provare più dettaglio, scegli Proponi texture. Conferma solo la singola
+   variazione che vuoi provare con Applica e verifica. Non cambia risoluzione.
+   Se il file non è compatibile, usa il menu di ACR. Non forzare l'INI.
+3. Controlla Ora B e la ricevuta B scritto e riletto. Apri ACR da Steam,
+   riduci a icona Pilot sulla schermata principale e controlla nel gioco
+   il valore che hai scelto. Se il gioco non lo mostra, segnalo come ignoto.
+4. Su una speciale normale e poi una personalizzata offline, lascia trascorrere
+   almeno 12 secondi dopo ogni caricamento. Non aprire altri simulatori.
+   Pilot controlla il file e tenta di leggere l'ID ogni 4 secondi sulla schermata
+   principale, anche minimizzata. Il cambio ID viene confermato dopo due letture.
+   Un ID mancante, uguale o ambiguo non dimostra l'identità delle due mappe.
+   Il profilo è comune. Pilot non lo riscrive in gara e non modula la qualità.
+5. Esci da ACR normalmente. Lascia aperto Pilot. Premi Copia stato e incolla
+   il testo dove desideri. Contiene fino a 20 eventi di questa apertura,
+   eventuali identificativi telemetrici, data UTC e impronte del file.
+   Controlla il testo prima di condividerlo. Niente viene trasmesso da Pilot.
+   Gli appunti di Windows possono essere sincronizzati. Non inviare l'INI.
+6. Per tornare ad A, usa Controlla ripristino o conflitto a gioco chiuso.
+   Se compare un terzo valore, verifica dal menu. Archiviare il backup lascia
+   il gioco intatto e rinuncia al ripristino automatico della prova.
+   Per verificare la persistenza riapri Pilot e ACR e confronta di nuovo il menu.
+
+COSA RESTA ATTIVO
+Doppio clic sull'icona di Pilot per ripristinare la finestra. Ridurre a icona
+mantiene i controlli in dashboard. Le procedure guidate li sospendono.
+La X chiude Pilot, termina il monitoraggio e conserva i valori salvati.
+Il riferimento e i 20 eventi recenti sono volatili. Ricevute e backup restano
+in %LOCALAPPDATA%\RISLO-LAB\ACR-Quick-02. Non usare vecchie versioni per
+ripristinare backup creati dalla 0.4. Non eseguire versioni in parallelo.
+
+CONFRONTO FACOLTATIVO
+Usa Confronto facoltativo quando non c'è una copia attiva. A gioco aperto le
+variazioni sono manuali. A gioco chiuso puoi scegliere la procedura assistita.
+Segui la sequenza A B B A A B. Stessa speciale, veicolo, visuale, alimentazione
+e condizioni, generazione fotogrammi disattivata. Avvia con i due stick o
+il pulsante di conto alla rovescia. Ogni registrazione dura 60 s. Il consenso
+Windows per Intel PresentMon può essere richiesto per ogni passaggio.
+Controlla editore Intel Corporation e nome PresentMon-2.6.1-x64.exe.
+Se non coincidono, annulla. Non avviare Pilot come amministratore.
+Rifiutare non impedisce il profilo rapido. Non serve un benchmark esterno.
+La cadenza Present non dimostra gli FPS realmente visualizzati né la latenza.
+
+RIMOZIONE
+Se vuoi A, ripristinalo prima. Chiudi Pilot e rimuovi il collegamento dal menu
+Start e la sola cartella 0.4.0-rc1 indicata sopra. Conserva l'archivio delle prove.

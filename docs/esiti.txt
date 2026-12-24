@@ -1,0 +1,139 @@
+OK 1  missing configuration
+OK 2  preserve reported 850, utf-8
+OK 3  only texture changes
+OK 4  backup and state recovered
+OK 5  exact rollback utf-8
+OK 6  preserve reported 850, utf-8
+OK 7  only texture changes
+OK 8  backup and state recovered
+OK 9  exact rollback utf-8
+OK 10  preserve reported 850, utf-16
+OK 11  only texture changes
+OK 12  backup and state recovered
+OK 13  exact rollback utf-16
+OK 14  concurrent write before commit
+OK 15  existing change preserved
+OK 16  game running
+OK 17  scale decreases by five
+OK 18  detect external change
+OK 19  rollback preserves unrelated data
+OK 20  conflicting key
+OK 21  game restored original
+OK 22  unexpected value or duplicate -1
+OK 23  unexpected value or duplicate false
+OK 24  unexpected value or duplicate 3
+OK 25  unexpected value or duplicate 2
+OK 26  unexpected value or duplicate 0.1
+OK 27  unexpected value or duplicate 0 ;comment
+OK 28  unexpected value or duplicate (empty)
+OK 29  unexpected value or duplicate 0 / SG.TextureQuality=1
+OK 30  unexpected value or duplicate 0 / [ScalabilityGroups]
+OK 31  wrong group
+OK 32  low scale
+OK 33  corrupted backup
+OK 34  damage does not propagate
+OK 35  v1 it-IT
+OK 36  v1 en-US
+OK 37  tail exact 1 percent
+OK 38  other process
+OK 39  wrong PID
+OK 40  too short
+OK 41  swapchain changed
+OK 42  bad time NaN
+OK 43  bad time -1
+OK 44  bad time Infinity
+OK 45  bad time 0
+OK 46  bad time 10001
+OK 47  bad time NA
+OK 48  partial series
+OK 49  wrong order
+OK 50  duplicate
+OK 51  config mismatch
+OK 52  consistent improvement
+OK 53  regression
+OK 54  tie
+OK 55  visual only
+OK 56  perceived regression
+OK 57  dispersion
+OK 58  tradeoff P99
+OK 59  PM arguments
+OK 60  PM verified
+OK 61  invalid path
+OK 62  ABBAAB step 1
+OK 63  ABBAAB step 2
+OK 64  ABBAAB step 3
+OK 65  ABBAAB step 4
+OK 66  ABBAAB step 5
+OK 67  ABBAAB step 6
+OK 68  end to end evaluation
+OK 69  end to end rollback
+OK 70  all dropped
+OK 71  missing dropped
+OK 72  invalid dropped
+OK 73  inconsistent time
+OK 74  partial drops percentage
+OK 75  drop veto
+OK 76  strict 3 percent
+OK 77  above 3 percent
+OK 78  CSV match
+OK 79  reject renamed trace
+OK 80  read only if absent
+OK 81  no session snapshot
+OK 82  unchanged map
+OK 83  read B while playing
+OK 84  0.2 assisted log
+OK 85  unrelated edit
+OK 86  foreign profile
+OK 87  block archive while playing
+OK 88  stale archive
+OK 89  archive without writing game
+OK 90  0.2 manual report presence only
+OK 91  damaged backup
+OK 92  scale change
+OK 93  returned to A
+OK 94  ambiguous values
+OK 95  missing component
+OK 96  rollback without PresentMon
+OK 97  track ID decoding
+OK 98  reject missing or unsafe telemetry
+OK 99  reject missing or unsafe telemetry
+OK 100  reject missing or unsafe telemetry
+OK 101  reject missing or unsafe telemetry
+OK 102  reject missing or unsafe telemetry
+OK 103  reject missing or unsafe telemetry
+OK 104  reject missing or unsafe telemetry
+OK 105  reject missing or unsafe telemetry
+OK 106  short telemetry
+OK 107  invalid UTF16
+OK 108  no attribution from length alone
+OK 109  telemetry display and rounding
+OK 110  ignore nonfinite length
+OK 111  read-only mapped field isolation
+OK 112  incomplete mapped layout
+OK 113  no telemetry writes
+OK 114  copy does not force stable sample
+OK 115  stable track
+OK 116  no stale display on loss
+OK 117  ignore transient ID
+OK 118  track switch plus config delta
+OK 119  same ID no counter increment
+OK 120  reset when closed
+OK 121  bounded timeline
+OK 122  receipt and current hash after restart
+OK 123  no write with game running
+OK 124  renamed backup key detected
+OK 125  block recovery after key swap
+OK 126  damaged receipt never accepted
+OK 127  missing receipt never accepted
+OK 128  legacy status distinguished
+OK 129  legacy rollback
+OK 130  verified application deployed
+OK 131  verified Intel file deployed
+OK 132  only four product files
+OK 133  idempotent repeat
+OK 134  existing changed file blocked
+OK 135  unknown changes preserved
+OK 136  invalid payload rejected
+OK 137  no partial deploy of corrupt data
+OK 138  no relative path
+PASS 138
