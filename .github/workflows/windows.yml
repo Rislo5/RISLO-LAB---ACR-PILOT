@@ -72,6 +72,26 @@ jobs:
             if ($button.Count -ne 1) { throw 'Dashboard failed to load' }
             $timer = $form.GetType().GetField('monitor',[Reflection.BindingFlags]'NonPublic,Instance').GetValue($form)
             if (-not $timer.Enabled -or $timer.Interval -ne 4000) { throw 'Unexpected monitor state' }
+            $local = [Environment]::GetFolderPath('LocalApplicationData')
+            $ini = Join-Path $local 'acr/Saved/Config/Windows/GameUserSettings.ini'
+            if (Test-Path -LiteralPath $ini) { throw 'No existing game file may be used here' }
+            [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($ini)) | Out-Null
+            $sample = "[ScalabilityGroups]`r`nsg.TextureQuality=0`r`nsg.ResolutionQuality=80.000000`r`n"
+            [IO.File]::WriteAllText($ini,$sample)
+            function Invoke-PilotButton([string]$prefix) {
+              $matchesFound = @($form.Controls | Where-Object { $_ -is [Windows.Forms.Button] -and $_.Visible -and $_.Text.StartsWith($prefix) })
+              if ($matchesFound.Count -ne 1) { throw "Missing UI control $prefix" }
+              $matchesFound[0].PerformClick()
+              [Windows.Forms.Application]::DoEvents()
+            }
+            Invoke-PilotButton 'Profilo rapido'
+            Invoke-PilotButton 'Applica e verifica'
+            if ([IO.File]::ReadAllText($ini) -cne $sample.Replace('80.000000','75.000000')) { throw 'UI did not apply B' }
+            Invoke-PilotButton 'Controlla ripristino'
+            Invoke-PilotButton 'Ripristina il valore iniziale'
+            if ([IO.File]::ReadAllText($ini) -cne $sample) { throw 'UI did not restore A' }
+            Invoke-PilotButton 'Verifica stato'
+            Write-Host 'PASS real WinForms control clicks: profile A to B to A on a synthetic INI'
             $script:ticks = 0
             $timer.add_Tick({ $script:ticks++ })
             $form.WindowState='Minimized'
@@ -81,3 +101,17 @@ jobs:
             Write-Host 'PASS isolated deployment, repeat deployment, WinForms dashboard, minimized monitor'
           } finally { $form.Close(); $form.Dispose() }
           Write-Host 'No game, ETW capture, physical controller or handheld benchmark in this job.'
+      - name: Compile synthetic Direct3D workload and capture harness
+        shell: cmd
+        working-directory: out
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b 1
+          cl.exe /nologo /EHsc /O2 /Fe:acr.exe ..\tests\windows\PresentFixture.cpp user32.lib d3d11.lib || exit /b 1
+          "%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 /out:CaptureSmoke.exe ..\tests\windows\CaptureSmoke.cs || exit /b 1
+      - name: Capture the fixture for 60 s with Intel PresentMon
+        shell: pwsh
+        working-directory: out
+        timeout-minutes: 3
+        run: |
+          ./CaptureSmoke.exe
+          if ($LASTEXITCODE -ne 0) { throw 'DXGI capture was not verified' }
