@@ -109,7 +109,7 @@ public static class Capture {
     }
     public static string Args(int pid,string path){
         if(path.Contains("\"")||pid<=0)throw new IOException("Percorso di cattura non valido.");
-        return "--v1_metrics --process_id "+pid+" --timed 60 --terminate_after_timed --session_name Rislo"+Guid.NewGuid().ToString("N")+" --no_console_stats --no_track_input --output_file \""+path+"\"";
+        return "--v1_metrics --process_id "+pid+" --timed 60 --terminate_after_timed --session_name Rislo"+Guid.NewGuid().ToString("N")+" --no_console_stats --no_track_gpu --no_track_input --output_file \""+path+"\"";
     }
     public static bool HasTraceRole(){
         using(var user=System.Security.Principal.WindowsIdentity.GetCurrent()){
