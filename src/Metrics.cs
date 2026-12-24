@@ -11,6 +11,7 @@ public class Sample{
     public double Avg,Low,P99,Long,Seconds;
     public int Frames;
     public double Dropped;
+    public bool CadenceOnly;
     public string FilePath;
     public bool Intact(){
         var info=new FileInfo(FilePath);
@@ -59,7 +60,7 @@ public class Series {
     public List<Sample> Items=new List<Sample>();
     public string Next{get{return Items.Count==6?"":Order.Substring(Items.Count,1);}}
     public void Add(Sample s){
-        if(Items.Count>=6||s.Tag!=Next||Items.Any(x=>x.Digest==s.Digest||x.App!=s.App||x.Tag==s.Tag&&x.Ini!=s.Ini))
+        if(s.CadenceOnly||double.IsNaN(s.Dropped)||Items.Count>=6||s.Tag!=Next||Items.Any(x=>x.Digest==s.Digest||x.App!=s.App||x.Tag==s.Tag&&x.Ini!=s.Ini))
             throw new IOException("Prova duplicata o configurazione incoerente. Sessione da verificare.");
         Items.Add(s);
     }
@@ -80,6 +81,7 @@ public class Series {
         if(vision==2)return "Preferisci A. Con B hai percepito un peggioramento.";
         if(Items.Any(x=>x.Dropped>1.0))return "Esito incerto. Oltre 1% scartato in almeno una prova.";
         if(noisy)return "Esito incerto. Variabilità oltre il 10%. Ripeti la serie.";
+        if(Items.Any(x=>x.Ini=="manuale"))return "Misura descrittiva. Cambio manuale del profilo non verificato.";
         if(down)return "Meglio A. B peggiora almeno una misura oltre la soglia.";
         if(up)return "B promettente. Conferma anche su una speciale più pesante.";
         if(vision==0)return "B preferito per la grafica. Vantaggio prestazionale incerto.";
@@ -118,11 +120,20 @@ public static class Capture {
         }
     }
     public static Sample Run(int pid,string path,Func<bool> focused,bool needUac){
+        return Record(pid,path,focused,needUac,false);
+    }
+    public static Sample RunCadence(int pid,string path,Func<bool> focused,bool needUac){
+        return Record(pid,path,focused,needUac,true);
+    }
+    internal static string Command(int pid,string path,bool cadenceOnly){
+        return Args(pid,path)+(cadenceOnly?" --no_track_display":"");
+    }
+    static Sample Record(int pid,string path,Func<bool> focused,bool needUac,bool cadenceOnly){
+        if(File.Exists(path))throw new IOException("Percorso di cattura non disponibile.");
         string exe=Verify();
         if(Running()!="")throw new IOException("PresentMon già rilevato. Attendi che termini prima di riprovare.");
-        var info=new ProcessStartInfo(exe,Args(pid,path)){CreateNoWindow=true,UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(exe)};
+        var info=new ProcessStartInfo(exe,Command(pid,path,cadenceOnly)){CreateNoWindow=true,UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(exe)};
         if(needUac){
-            if(File.Exists(path))throw new IOException("Percorso di cattura non disponibile.");
             info.UseShellExecute=true;info.Verb="runas";info.WindowStyle=ProcessWindowStyle.Minimized;info.Arguments+=" --delay 10";
         }
         using(var task=Process.Start(info)){
@@ -135,7 +146,19 @@ public static class Capture {
             if(task.ExitCode!=0)throw new IOException("Cattura non riuscita (PresentMon "+task.ExitCode+"). Verifica permessi ETW e altre sessioni. Nessun dato accettato.");
             if(lost)throw new IOException("ACR ha perso il primo piano durante la prova. Ripeti senza cambiare finestra.");
         }
-        return Sample.Read(path,pid);
+        return ValidateFile(path,pid,cadenceOnly);
+    }
+    internal static Sample ValidateFile(string path,int pid,bool cadenceOnly){
+        var sample=Sample.Read(path,pid);
+        string header;
+        using(var reader=File.OpenText(path))header=reader.ReadLine();
+        bool display=header!=null&&header.Split(',').Contains("msUntilDisplayed");
+        if(cadenceOnly==display||!sample.Intact())throw new IOException("Modalità CSV inattesa o file modificato.");
+        if(cadenceOnly){
+            sample.CadenceOnly=true;
+            sample.Dropped=double.NaN;
+        }
+        return sample;
     }
 }
 }
@@ -149,7 +172,7 @@ public static class JsonResult {
         var rows=series.Items.Select(x=>string.Format(CultureInfo.InvariantCulture,
             "{{\"profile\":{0},\"fps\":{1:F4},\"low1\":{2:F4},\"p99ms\":{3:F4},\"over33msPct\":{4:F4},\"seconds\":{5:F4},\"frames\":{6},\"csvSHA256\":{7},\"iniSHA256\":{8},\"droppedPct\":{9:F4},\"file\":{10}}}",
              Quote(x.Tag),x.Avg,x.Low,x.P99,x.Long,x.Seconds,x.Frames,Quote(x.Digest),manual?"null":Quote(x.Ini),x.Dropped,Quote(Path.GetFileName(x.FilePath))));
-        return "{\"version\":\"0.4.0-rc1\",\"utc\":"+Quote(DateTime.UtcNow.ToString("o"))+",\"mode\":"+Quote(manual?"manual":"assisted")+",\"condition\":"+Quote(change)+",\"visualB\":"+Quote(new[]{"better","equal","worse"}[vision])+",\"presentMonSHA256\":"+Quote(Capture.Pin)+",\"outcome\":"+Quote(outcome)+",\"runs\":["+string.Join(",",rows)+"]}";
+        return "{\"version\":\"0.4.0-rc3\",\"utc\":"+Quote(DateTime.UtcNow.ToString("o"))+",\"mode\":"+Quote(manual?"manual":"assisted")+",\"condition\":"+Quote(change)+",\"visualB\":"+Quote(new[]{"better","equal","worse"}[vision])+",\"presentMonSHA256\":"+Quote(Capture.Pin)+",\"outcome\":"+Quote(outcome)+",\"runs\":["+string.Join(",",rows)+"]}";
     }
 }
 }

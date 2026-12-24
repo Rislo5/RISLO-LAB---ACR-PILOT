@@ -39,7 +39,7 @@ public static class Install {
         for(int i=0;i<Names.Length;i++)
             if(bytes[i].Length==0||Digest(bytes[i])!=hashes[i])throw new IOException("Integrità del pacchetto non verificata.");
         string parent=Path.Combine(local,"Programs","RISLO LAB","ACR Pilot");
-        string dest=Path.Combine(parent,"0.4.0-rc1");
+        string dest=Path.Combine(parent,"0.4.0-rc3");
         CheckPath(dest);
         if(!Directory.Exists(dest)){
             string stage=Path.Combine(parent,"stage-"+Guid.NewGuid().ToString("N"));
@@ -61,7 +61,7 @@ public static class Install {
         string programs=Environment.GetFolderPath(Environment.SpecialFolder.Programs);
         if(string.IsNullOrEmpty(programs))throw new IOException();
         CheckPath(programs);
-        string file=Path.Combine(programs,"ACR Pilot 0.4 RC1.lnk");
+        string file=Path.Combine(programs,"ACR Pilot 0.4 RC3.lnk");
         CheckPath(file);
         var shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true));
         var link=shell.GetType().InvokeMember("CreateShortcut",BindingFlags.InvokeMethod,null,shell,new object[]{file});
@@ -82,7 +82,7 @@ public static class Install {
             using(var gate=new System.Threading.Mutex(false,"RisloACRPilot02")){
                 if(!gate.WaitOne(0))throw new IOException("Chiudi ACR Pilot e riapri il programma di installazione.");
                 try{
-                    if(MessageBox.Show("Installare e aprire ACR Pilot 0.4 RC1 per questo utente? Include Intel PresentMon. Nessun avvio automatico con Windows e nessuna modifica al gioco durante l’installazione.","RISLO LAB",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
+                    if(MessageBox.Show("Installare e aprire ACR Pilot 0.4 RC3 per questo utente? Include Intel PresentMon. Nessun avvio automatico con Windows e nessuna modifica al gioco durante l’installazione.","RISLO LAB",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
                     path=Deploy(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),Payload.Files(),Payload.Hashes);
                     try{Link(path);}catch{MessageBox.Show("Collegamento Start non disponibile. Per riaprire Pilot usa lo stesso installer oppure "+path);}
                 }finally{gate.ReleaseMutex();}

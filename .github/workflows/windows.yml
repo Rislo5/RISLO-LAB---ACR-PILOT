@@ -99,7 +99,24 @@ jobs:
             while ([DateTime]::UtcNow -lt $deadline) { [Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
             if (-not $timer.Enabled -or $script:ticks -lt 1) { throw 'Monitor stopped when minimized' }
             Write-Host 'PASS isolated deployment, repeat deployment, WinForms dashboard, minimized monitor'
+            $log = $form.GetType().GetField('events',[Reflection.BindingFlags]'NonPublic,Instance').GetValue($form)
+            if (-not $log.Active) { throw 'INI watcher not running' }
+            $count = $log.Count
+            [IO.File]::WriteAllText($ini,$sample.Replace('80.000000','75.000000'))
+            [IO.File]::WriteAllText($ini,$sample)
+            Start-Sleep -Milliseconds 750
+            if ($log.Count -le $count -or [IO.File]::ReadAllText($ini) -cne $sample) { throw 'No notification for temporary change' }
+            $form.WindowState='Normal'
+            [Windows.Forms.Application]::DoEvents()
+            Invoke-PilotButton 'Copia stato'
+            $report = [Windows.Forms.Clipboard]::GetText()
+            foreach ($needle in @('Pilot | CPU','notifiche','SHA-256 ora','Segnalazioni manuali','Nessuna misura')) {
+              if (-not $report.Contains($needle)) { throw "Missing report field $needle" }
+            }
+            if ($report.Contains($local)) { throw 'Local path exposed in report' }
+            Write-Host 'PASS transient writes, telemetry fields, clipboard and Pilot usage'
           } finally { $form.Close(); $form.Dispose() }
+          if ($log.Active) { throw 'File watcher survived close' }
           Write-Host 'This UI check uses no game or physical controller.'
       - name: Compile synthetic Direct3D workload and capture harness
         shell: cmd
@@ -108,7 +125,7 @@ jobs:
           call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b 1
           cl.exe /nologo /EHsc /O2 /Fe:acr.exe ..\tests\windows\PresentFixture.cpp user32.lib d3d11.lib || exit /b 1
           "%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 /out:CaptureSmoke.exe ..\tests\windows\CaptureSmoke.cs || exit /b 1
-      - name: Capture the fixture for 60 s with Intel PresentMon
+      - name: Capture 60 s of DXGI application cadence via Intel PresentMon
         shell: pwsh
         working-directory: out
         timeout-minutes: 3

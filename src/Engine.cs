@@ -158,6 +158,16 @@ public sealed class Engine {
     static string Evidence(string key,string before,string after,string readBack){
         return "ACR04|"+key+"|"+before+"|"+after+"|"+readBack+"|";
     }
+    static void CheckLegacy(Match match,Ini origin,string key,string now){
+        if(match.Groups[3].Success||now==null)return;
+        string other=key==Texture?Scale:Texture;
+        string alternate=null;
+        try{
+            var value=origin.Value(other);
+            alternate=Hash(origin.Change(value,Next(other,value.Value)));
+        }catch(IOException){return;}
+        if(now==alternate)throw new IOException("Chiave legacy ambigua. Controlla entrambe le voci dal gioco.");
+    }
     public Snapshot Inspect(){
         var s=new Snapshot();Ini now=null;
         try{
@@ -177,17 +187,20 @@ public sealed class Engine {
                 string live=now==null?"?":SafeValue(now,k);
                 s.Active=true;s.Backup=active;s.PriorHash=Hash(original);s.TargetKey=k;
                 var origin=new Ini(original);
+                CheckLegacy(match,origin,k,s.HashNow);
                 s.ExpectedHash=Hash(origin.Change(origin.Value(k),bv));
                 s.Receipt="Copia precedente, scrittura non attestata.";
                 if(match.Groups[3].Success){
                     var ticket=Path.Combine(Vault,match.Groups[3].Value+".receipt");
                     s.Receipt="Scrittura senza ricevuta valida.";
-                    if(File.Exists(ticket)){
+                    try{if(File.Exists(ticket)){
                         string entry=LogText(ticket);
                         string prefix=Evidence(k,s.PriorHash,s.ExpectedHash,s.ExpectedHash);
                         DateTime date;
                         if(entry.StartsWith(prefix,StringComparison.Ordinal)&&DateTime.TryParseExact(entry.Substring(prefix.Length),"o",CultureInfo.InvariantCulture,DateTimeStyles.RoundtripKind,out date)&&date.Kind==DateTimeKind.Utc)
                             s.Receipt="B scritto e riletto "+date.ToString("yyyy-MM-dd HH:mm:ss")+" UTC.";
+                    }}catch(Exception ex) when(ex is IOException||ex is DecoderFallbackException||ex is UnauthorizedAccessException){
+                        s.Receipt="Ricevuta illeggibile. Copia valida.";
                     }
                 }
                 s.Conflict=live!="?"&&live!=a&&live!=b;
@@ -205,7 +218,7 @@ public sealed class Engine {
         var now=Inspect();
         if(!shown.Conflict||!now.Conflict||shown.HashNow!=now.HashNow||shown.PriorHash!=now.PriorHash||shown.Backup!=now.Backup)throw new IOException("Stato cambiato. Aggiorna.");
         Closed();
-        File.Move(now.Backup,Path.Combine(Vault,"archivio-"+Guid.NewGuid().ToString("N")+"-"+Path.GetFileName(now.Backup)));
+        File.Move(now.Backup,Path.Combine(Vault,"archivio-"+Guid.NewGuid().ToString("N")+"-"+now.PriorHash+".ini"));
     }
     public Trial Plan(string key){
         Closed();
@@ -222,6 +235,7 @@ public sealed class Engine {
             var bytes=Read(active);
             if(Hash(bytes)!=m.Groups[2].Value)throw new IOException("Backup alterato. Ripristino bloccato.");
             var original=new Ini(bytes);
+            CheckLegacy(m,original,key,t.CurrentHash);
             var prior=original.Value(key);
             string proposed=Next(key,prior.Value);
             var v=doc.Value(key);
@@ -273,7 +287,7 @@ public sealed class Engine {
         }
         if(t.Active){
             if(Hash(Read(t.Backup))!=t.FullHash||Hash(Read(FileName))!=t.After)throw new IOException("Stato cambiato. Premi Aggiorna.");
-            File.Move(t.Backup,Path.Combine(Vault,"archivio-"+id+"-"+Path.GetFileName(t.Backup)));
+            File.Move(t.Backup,Path.Combine(Vault,"archivio-"+id+"-"+t.FullHash+".ini"));
         }
         return t.Same?"La voce era già tornata al valore iniziale. Prova archiviata.":t.Active?"Valore iniziale ripristinato.":"Modifica salvata. Avvia ACR e verifica il menu.";
     }

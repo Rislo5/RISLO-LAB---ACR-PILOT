@@ -1,11 +1,11 @@
-RISLO LAB  /  ACR Pilot 0.4.0-rc1
+RISLO LAB  /  ACR Pilot 0.4.0-rc3
 Candidato di prova, Windows 11 x64. Software sperimentale non firmato.
 Non aggirare SmartScreen, antivirus o restrizioni del computer.
 
 INSTALLAZIONE
 Chiudi Pilot e ACR. Avvia il setup normalmente e conferma. Viene installato
-per il solo utente in %LOCALAPPDATA%\Programs\RISLO LAB\ACR Pilot\0.4.0-rc1.
-Cerca ACR Pilot 0.4 RC1 in Start. Se il collegamento manca riapri il setup.
+per il solo utente in %LOCALAPPDATA%\Programs\RISLO LAB\ACR Pilot\0.4.0-rc3.
+Cerca ACR Pilot 0.4 RC3 in Start. Se il collegamento manca riapri il setup.
 Non è previsto l'avvio con Windows. Il setup non cambia il gioco.
 
 VERIFICA SENZA BENCHMARK
@@ -20,7 +20,7 @@ VERIFICA SENZA BENCHMARK
    Se il file non è compatibile, usa il menu di ACR. Non forzare l'INI.
 3. Controlla Ora B e la ricevuta B scritto e riletto. Apri ACR da Steam,
    riduci a icona Pilot sulla schermata principale e controlla nel gioco
-   il valore che hai scelto. Se il gioco non lo mostra, segnalo come ignoto.
+   il valore che hai scelto. Se il gioco non lo mostra, consideralo ignoto.
 4. Su una speciale normale e poi una personalizzata offline, lascia trascorrere
    almeno 12 secondi dopo ogni caricamento. Non aprire altri simulatori.
    Pilot controlla il file e tenta di leggere l'ID ogni 4 secondi sulla schermata
@@ -59,4 +59,34 @@ La cadenza Present non dimostra gli FPS realmente visualizzati né la latenza.
 
 RIMOZIONE
 Se vuoi A, ripristinalo prima. Chiudi Pilot e rimuovi il collegamento dal menu
-Start e la sola cartella 0.4.0-rc1 indicata sopra. Conserva l'archivio delle prove.
+Start e la sola cartella 0.4.0-rc3 indicata sopra. Conserva l'archivio delle prove.
+
+VERIFICA DELLA SESSIONE
+Versione sperimentale. Gli identificativi non sono univoci. Il contatore si
+azzera alla chiusura del gioco osservata in dashboard. Copia stato conserva
+un riepilogo dell'ultima sessione fino al prossimo avvio osservato. L'eventuale
+lunghezza è descrittiva e non basta per contare un cambio di ID. Il confronto
+automatico attuale è rispetto al primo ID confermato con INI disponibile.
+Non sono garantite osservazioni fra due campioni. In modalità manuale le
+metriche sono descrittive. Il profilo grafico non è attestato dal renderer.
+
+NOVITÀ RC3
+La schermata principale mostra CPU e memoria di Pilot e il numero di notifiche
+sul file. Le notifiche di Windows possono essere duplicate, accorpate o perse.
+Un file può cambiare e tornare identico tra le letture. Solo la rilettura
+permette di confrontare i valori. Il conteggio include le scritture di Pilot.
+Se due speciali mostrano lo stesso ID, usa Segna cambio mappa sulla prima
+e poi sulla seconda. Il comando registra la segnalazione e, se possibile,
+sostituisce il riferimento manuale. Non incrementa il contatore automatico.
+
+Con ACR aperto, Misura 60 s in guida registra un minuto della tua partita.
+Conferma solo con la generazione fotogrammi disattivata, torna al gioco
+come indicato e lascia Pilot minimizzato. Non cambiare finestra o alimentazione.
+Copia stato include l'ultimo esito di questa apertura. La cartella Guida
+nell'archivio locale contiene CSV e risultati. I file possono occupare spazio.
+La misura breve rileva chiamate Present per secondo. Non misura gli FPS
+visualizzati o gli scarti e non entra nel confronto dei profili. Per provare un'altra
+scala chiudi ACR e controlla prima il profilo attivo. Nessuna modifica in gara.
+PC e ultima misura mostra modello dichiarato dal firmware, CPU, scheda video
+del display e RAM quando disponibili. La scheda può differire da quella
+usata dal gioco. Copia stato comprende anche queste informazioni.

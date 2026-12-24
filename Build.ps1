@@ -33,19 +33,19 @@ function Build-Managed([string[]]$files,[string]$name,[string]$main,[bool]$qa=$f
  $stream=[IO.File]::Create((Join-Path $out $name))
  try{$res=$c.Emit($stream);$res.Diagnostics|ForEach-Object{$_.ToString()};if(!$res.Success){throw 'Build failed'}}finally{$stream.Dispose()}
 }
-$core=@('src/Engine.cs','src/Metrics.cs','src/Observer.cs','src/Ui.cs')
+$core=@('src/Engine.cs','src/Metrics.cs','src/Observer.cs','src/ChangeLog.cs','src/DeviceInfo.cs','src/Drive.cs','src/Ui.cs')
 Build-Managed $core 'ACR Pilot.exe' 'Rislo.Pilot'
 $items=@((Join-Path $out 'ACR Pilot.exe'),$pm,(Join-Path $PWD 'third-party/LICENZA-PresentMon.txt'),(Join-Path $PWD 'docs/GUIDA.txt'))
 $hashes=($items|ForEach-Object{'"'+(Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash+'"'}) -join ','
 $payload=($items|ForEach-Object{'System.Convert.FromBase64String("'+[Convert]::ToBase64String([IO.File]::ReadAllBytes($_))+'")'}) -join ','
 $embedded="namespace Rislo {internal static class Payload {public static string[] Hashes=new string[]{"+$hashes+"};public static byte[][] Files(){return new byte[][]{"+$payload+"};}}}"
-Build-Managed @('setup/Install.cs') 'ACR-Pilot-Setup-0.4.0-rc1.exe' 'Rislo.Install' $false $embedded
+Build-Managed @('setup/Install.cs') 'ACR-Pilot-Setup-0.4.0-rc3.exe' 'Rislo.Install' $false $embedded
 if($Test){
- Build-Managed ($core+@('setup/Install.cs','tests/Tests.cs','tests/MoreTests.cs')) 'Tests.exe' 'Tests' $true $embedded
+ Build-Managed ($core+@('setup/Install.cs','tests/Tests.cs','tests/MoreTests.cs','tests/ChangeTests.cs','tests/DeviceTests.cs')) 'Tests.exe' 'Tests' $true $embedded
  Push-Location $out
  try{
     if($IsWindows){& ./Tests.exe}else{& mono ./Tests.exe}
     if($LASTEXITCODE -ne 0){throw 'Test failure'}
  }finally{Pop-Location}
 }
-Get-FileHash -LiteralPath (Join-Path $out 'ACR-Pilot-Setup-0.4.0-rc1.exe') -Algorithm SHA256
+Get-FileHash -LiteralPath (Join-Path $out 'ACR-Pilot-Setup-0.4.0-rc3.exe') -Algorithm SHA256

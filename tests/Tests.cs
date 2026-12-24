@@ -146,6 +146,22 @@ class Tests{
     File.WriteAllText(dev.FileName,text+"[ScalabilityGroups]\n");Check(dev.Inspect().State.Contains("incerto"),"ambiguous values");
     Reject(()=>Capture.Verify(root),"missing component");File.WriteAllText(dev.FileName,text.Replace("80.000000","75.000000"));dev.Commit(dev.Plan(Engine.Scale));Check(File.ReadAllText(dev.FileName)==text,"rollback without PresentMon");
     MoreTests.Run(root,text,Check,Reject);
+    ChangeTests.Run(Check);DeviceTests.Run(Check);
+    var drive=new Sample{Avg=44.9,P99=29};
+    Check(Drive.Advice(drive,true,true,true,true).Contains("meno scala"),"single drive below 45");
+    for(int missing=0;missing<4;missing++)Check(Drive.Advice(drive,missing!=0,missing!=1,missing!=2,missing!=3).Contains("nessuna proposta"),"reject uncertain drive input "+missing);
+    drive.Dropped=1.1;Check(Drive.Advice(drive,true,true,true,true).Contains("nessuna proposta"),"reject noisy drive");
+    drive.Dropped=0;drive.Avg=45;Check(Drive.Advice(drive,true,true,true,true).Contains("almeno 45"),"target floor");
+    drive.P99=40;Check(Drive.Advice(drive,true,true,true,true).Contains("Picchi"),"spikes at target");
+    File.WriteAllText(csv,valid);
+    var cadence=Capture.ValidateFile(csv,32,true);
+    Check(cadence.CadenceOnly&&double.IsNaN(cadence.Dropped)&&cadence.Avg==50,"DXGI cadence never claims zero drops");
+    cadence.Tag="A";Reject(()=>new Series().Add(cadence),"cadence excluded from comparative series");
+    Reject(()=>Capture.ValidateFile(csv,32,false),"display field required by comparative mode");
+    File.WriteAllText(csv,valid.Replace("msBetweenPresents","msBetweenPresents,msUntilDisplayed").Replace("NA\r\n","NA,0\r\n").Replace(",20\r\n",",20,0\r\n"));
+    Check(!Capture.ValidateFile(csv,32,false).CadenceOnly,"display tracking schema accepted");
+    Reject(()=>Capture.ValidateFile(csv,32,true),"cadence schema mismatch rejected");
+    Check(Capture.Command(1,csv,true).Contains("--no_track_gpu")&&Capture.Command(1,csv,true).Contains("--no_track_display")&&!Capture.Command(1,csv,false).Contains("--no_track_display"),"separate capture modes");
     Console.WriteLine("PASS "+n);
    }finally{Directory.Delete(root,true);}
  }

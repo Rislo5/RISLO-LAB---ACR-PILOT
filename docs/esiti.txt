@@ -136,4 +136,37 @@ OK 135  unknown changes preserved
 OK 136  invalid payload rejected
 OK 137  no partial deploy of corrupt data
 OK 138  no relative path
-PASS 138
+OK 139  inactive until folder exists, no creation
+OK 140  watch starts after folder appears, gap remains explicit
+OK 141  exact name, case insensitive
+OK 142  ignore sidecar file in watched directory
+OK 143  real B-A-B sequence signalled despite identical final bytes
+OK 144  no local path in report, timestamps UTC
+OK 145  overflow invalidates monitor
+OK 146  re-arm retains coverage gap
+OK 147  rename out of target
+OK 148  rename into target
+OK 149  dispose prevents restart
+OK 150  device labels are single line
+OK 151  unknown device fallback
+OK 152  bounded device label
+OK 153  CPU usage normalized to all logical CPUs
+OK 154  CPU bounds
+OK 155  CPU invalid sample
+OK 156  process counters readable or explicitly unavailable
+OK 157  hardware inventory returns immediately
+OK 158  single drive below 45
+OK 159  reject uncertain drive input 0
+OK 160  reject uncertain drive input 1
+OK 161  reject uncertain drive input 2
+OK 162  reject uncertain drive input 3
+OK 163  reject noisy drive
+OK 164  target floor
+OK 165  spikes at target
+OK 166  DXGI cadence never claims zero drops
+OK 167  cadence excluded from comparative series
+OK 168  display field required by comparative mode
+OK 169  display tracking schema accepted
+OK 170  cadence schema mismatch rejected
+OK 171  separate capture modes
+PASS 171

@@ -15,7 +15,7 @@ public static class TrackProbe {
         string v;
         try{v=new UnicodeEncoding(false,false,true).GetString(raw,0,n).Trim();}
         catch(DecoderFallbackException){return null;}
-        if(!Regex.IsMatch(v,@"^[\p{L}\p{N}_. '()\/\-]{1,32}$")||
+        if(!Regex.IsMatch(v,@"^[\p{L}\p{N}\p{M}_. '()\/\-\[\]#:,!+&]{1,32}\z")||
             Regex.IsMatch(v,@"(?i)^(none|null|default|unknown|n/?a|track|stage|0+|-+)$"))return null;
         return v;
     }
@@ -54,27 +54,47 @@ public sealed class Observer {
     public string Current,Last,Transition,LastCheck,Delta;
     public int Switches;
     string candidate,priorEvent;
+    bool previousPlaying;
+    public string LastCompleted;
+    public string DisplayCheck(Engine.Snapshot s,Engine.Snapshot anchor){
+        return anchor==null?LastCheck:"Rif. manuale • "+s.Compare(anchor);
+    }
+    static string Key(string field){
+        if(field==null)return null;
+        int idx=field.IndexOf(" • ",StringComparison.Ordinal);
+        return idx<0?field:field.Substring(0,idx);
+    }
+
     DateTime first;
     readonly Queue<string> recent=new Queue<string>();
-    Engine.Snapshot initial;
+    Engine.Snapshot initial,priorStage;
     public string Timeline{get{return string.Join("\r\n",recent.ToArray());}}
     public void Observe(bool playing,string field,Engine.Snapshot s,DateTime utc){
         string time=utc.ToString("yyyy-MM-dd HH:mm:ss")+" UTC";
+        if(!playing&&previousPlaying){
+            LastCompleted="Ultima sessione conclusa "+time+" | ultimo ID osservato "+(Last??"non disponibili")+" | cambi "+Switches+
+                " | "+(Transition??"Nessuna transizione confermata.")+" | Alla chiusura rilevata "+(initial==null?"Nessun ID confermato con INI leggibile.":s.Compare(initial));
+            Transition=null;Delta=null;Switches=0;
+        }
+        if(playing&&!previousPlaying)LastCompleted=null;
+        previousPlaying=playing;
         if(!playing||string.IsNullOrEmpty(field)){
             Current=null;candidate=null;
-            if(!playing){Last=null;initial=null;}
-        }else if(candidate!=field){
-            candidate=field;first=utc;Current=null;
+            if(!playing){Last=null;initial=null;priorStage=null;}
+        }else if(candidate!=Key(field)){
+            candidate=Key(field);first=utc;Current=null;
         }else if(utc-first>=TimeSpan.FromSeconds(2)){
             Current=field;
-            if(Last!=null&&Current!=Last){
+            if(Last!=null&&Key(Current)!=Key(Last)){
                 Switches++;
-                Delta=s.Compare(initial);
+                Delta=s.Compare(priorStage);
                 Transition=Last+" → "+Current+" | "+Delta;
             }
-            if(Last!=Current){initial=s;Last=Current;}
+            if(initial==null||initial.HashNow==null)initial=s;
+            if(Key(Last)!=Key(Current)||priorStage==null||priorStage.HashNow==null)priorStage=s;
+            Last=Current;
         }
-        LastCheck=initial==null?"Nessun riferimento automatico.":s.Compare(initial);
+        LastCheck=initial==null?"Nessun riferimento automatico.":"Da primo ID • "+s.Compare(initial);
         string label=playing?(Current??"ID non confermato"):"ACR non rilevato";
         string entry=label+" | "+s.State+" | "+(s.HashNow??"INI assente");
         if(priorEvent!=entry){

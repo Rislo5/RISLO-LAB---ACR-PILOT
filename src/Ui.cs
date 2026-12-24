@@ -9,7 +9,7 @@ using System.Diagnostics;
 using System.Media;
 using Microsoft.Win32;
 namespace Rislo {
-public sealed class Pilot: Form {
+public sealed partial class Pilot: Form {
     [DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr handle,out uint pid);
     [StructLayout(LayoutKind.Sequential)]struct Pad {public uint Packet;public ushort Buttons;public byte L,R;public short X,Y,RX,RY;}
@@ -56,7 +56,7 @@ public sealed class Pilot: Form {
         monitor.Stop();
         var s=engine.Inspect();
         if(s.Conflict){
-            if(Engine.Playing()){MessageBox.Show("Chiudi ACR e aggiorna.");return;}
+            if(Engine.Playing()){MessageBox.Show("Chiudi ACR e aggiorna.");Dashboard();return;}
             if(MessageBox.Show("La voce è diversa sia da A sia da B. Archiviare il backup senza toccare il gioco? La copia resterà sul PC, ma il ripristino automatico della prova non sarà più disponibile.","Archivia prova",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes)engine.ArchiveConflict(s);
             Dashboard();return;
         }
@@ -64,27 +64,31 @@ public sealed class Pilot: Form {
     }
     void Dashboard(){RefreshPanel(false);}
     void RefreshPanel(bool copy){
-        started=false;manual=false;plan=null;
+        started=false;manual=false;plan=null;events.EnsureWatching();
         var s=engine.Inspect();
         bool playing=Engine.Playing();
         string pm=Rislo.Capture.Running();
         var now=DateTime.UtcNow;
         watcher.Observe(playing,playing?TrackProbe.Read():null,s,now);
         string id=playing?(watcher.Current??"non confermato"):"gioco non rilevato";
-        string check=anchor==null?(watcher.Transition==null?watcher.LastCheck:"Ultimo cambio • "+watcher.Delta):s.Compare(anchor);
+        string check=watcher.DisplayCheck(s,anchor);
         string display=id.Length>43?id.Substring(0,40)+"…":id;
         string title=playing?"ACR aperto • controllo attivo":"ACR non rilevato • controllo attivo";
-        string details="ACR Pilot 0.4.0-rc1 | "+now.ToString("u")+"\r\n"+title+"\r\n"+s.Values+"\r\n"+s.State+"\r\n"+s.Receipt+
+        string use=DeviceInfo.Usage();
+        string details="ACR Pilot 0.4.0-rc3 | "+now.ToString("u")+"\r\n"+title+"\r\n"+s.Values+"\r\n"+s.State+"\r\nStorico • "+s.Receipt+
           "\r\nSHA-256 ora "+(s.HashNow??"n.d.")+"\r\nSHA-256 A "+(s.PriorHash??"n.d.")+"\r\nSHA-256 B previsto "+(s.ExpectedHash??"n.d.")+
-          "\r\nID telemetrico sperimentale "+id+"\r\nCambi ID osservati "+watcher.Switches+"\r\n"+(watcher.Transition??"Nessuna transizione confermata.")+
+          "\r\nID telemetrico indicativo, anche condiviso • "+id+"\r\nCambi ID nella sessione attiva "+watcher.Switches+"\r\n"+(watcher.LastCompleted??(watcher.Transition==null?"Nessuna transizione confermata.":"Al cambio (storico) "+watcher.Transition))+
           "\r\n"+check+"\r\n"+(anchor==null?"":"Riferimento manuale "+marked+" "+anchor.Values+"\r\n")+
           "PresentMon "+(pm==""?"non rilevato":"PID "+pm)+"\r\nUltimo confronto facoltativo | "+s.History+
           "\r\n"+lastAction+"\r\nUltimi eventi in memoria\r\n"+watcher.Timeline+
-          "\r\nSolo file e ID esposto. Resa, FPS e origine mod non verificati.";
+          "\r\nCampioni ogni 4 s in dashboard. ID anche condivisi. Resa e origine mod non verificate."+
+          "\r\n"+events.Report+"\r\nSegnalazioni manuali di questa apertura "+marks+" | ultima "+lastMark+
+          "\r\n"+DeviceInfo.Read()+"\r\n"+use+"\r\n"+lastDrive+"\r\n"+driveReport;
+        if(!s.Conflict&&!s.State.Contains("Ora A"))lastNotification="";
         string label=playing?"Minimizza e continua il controllo":s.Active?"Controlla ripristino o conflitto":"Profilo rapido • fluidità o dettaglio";
         Action go=playing?(Action)(()=>WindowState=FormWindowState.Minimized):s.Active?(Action)Options:()=>Quick(Engine.Scale);
-        ShowStep(title,s.Values+"\n"+s.State+"\n"+s.Receipt,
-          "ID • "+display+"   |   Cambi "+watcher.Switches+"\n"+check+"\n"+DateTime.Now.ToString("HH:mm:ss")+"  •  "+(pm==""?"PresentMon non rilevato":"PresentMon PID "+pm)+"  •  Profilo comune alle mappe",
+        ShowStep(title,s.Values+"\n"+s.State+"\n"+"Storico • "+s.Receipt,
+          "ID • "+display+"   |   Cambi ID "+watcher.Switches+"\n"+check+"\n"+DateTime.Now.ToString("HH:mm:ss")+"  •  "+(pm==""?"PresentMon non rilevato":"PresentMon PID "+pm)+"  •  Profilo comune alle mappe",
           label,go,anchor==null?"Salva riferimento":"Sostituisci riferimento",()=>{
               var fresh=engine.Inspect();
               if(fresh.HashNow==null){MessageBox.Show("INI non disponibile.");return;}
@@ -97,6 +101,10 @@ public sealed class Pilot: Form {
             lastNotification=s.HashNow;
             tray.ShowBalloonTip(4000,"ACR Pilot","Il valore salvato non coincide con B. Nessuna riscrittura automatica.",ToolTipIcon.Warning);
         }
+        live.Text=events.Status+"   |   "+use+"\n"+lastDrive;
+        drive.Text=playing?"Misura 60 s in guida":"PC e ultima misura";
+        mark.Text="Segna cambio mappa ("+marks+")";
+        mark.Visible=playing;drive.Visible=live.Visible=true;
         monitor.Start();
         if(copy)CopyText(details,status);
     }
@@ -109,22 +117,25 @@ public sealed class Pilot: Form {
         Text="RISLO LAB   /   Assetto Corsa Rally";BackColor=Paper;ForeColor=Ink;AutoScaleMode=AutoScaleMode.None;
         Font=new Font("Segoe UI",11);StartPosition=FormStartPosition.CenterScreen;
         var area=Screen.PrimaryScreen.WorkingArea;
-        ClientSize=new Size(Math.Min(694,area.Width-32),Math.Min(412,area.Height-56));AutoScroll=true;AutoScrollMinSize=new Size(694,410);
+        ClientSize=new Size(Math.Min(694,area.Width-32),Math.Min(530,area.Height-56));AutoScroll=true;AutoScrollMinSize=new Size(694,530);
         top=L(0,0,694,48,11,true);top.BackColor=Ink;top.ForeColor=Mint;
         heading=L(22,52,650,51,19,true);info=L(24,105,642,88,12,false);
         hint=L(24,197,642,79,10,false);hint.ForeColor=Color.FromArgb(60,85,76);
         primary=B(24,282,646,54,true);alt=B(24,346,316,46,false);extra=B(352,346,318,46,false);
         status=B(514,5,157,38,false);status.Click+=(s,e)=>Try(status.Tag as Action);
+        live=L(24,396,646,68,10,false);
+        drive=B(24,469,316,44,false);mark=B(352,469,318,44,false);
+        drive.Click+=(s,e)=>Try(DrivePrompt);mark.Click+=(s,e)=>Try(MarkStage);
         primary.Click+=(s,e)=>Try(first);alt.Click+=(s,e)=>Try(second);extra.Click+=(s,e)=>Try(third);
         timer.Tick+=(s,e)=>Poll();FormClosing+=(s,e)=>{if(busy){e.Cancel=true;return;}if(started&&series.Items.Count<6&&MessageBox.Show("Interrompere il confronto? I dati restano sul PC. In modalità assistita puoi ripristinare A riaprendo l’app a gioco chiuso. In manuale usa il menu del gioco.","Interrompi",MessageBoxButtons.YesNo)!=DialogResult.Yes)e.Cancel=true;};
         storage=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        engine=new Engine(storage,Engine.Playing);
+        engine=new Engine(storage,Engine.Playing);events=new ChangeLog(engine.FileName);
         cpu="CPU non rilevata";
         try{cpu=(Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0","ProcessorNameString",null) as string??cpu).Trim();}catch{}
         monitor.Tick+=(s,e)=>Try(Dashboard);
         tray.DoubleClick+=(s,e)=>{Show();WindowState=FormWindowState.Normal;Activate();};
         tray.Visible=true;
-        FormClosed+=(s,e)=>{monitor.Dispose();timer.Dispose();tray.Visible=false;tray.Dispose();};
+        FormClosed+=(s,e)=>{events.Dispose();monitor.Dispose();timer.Dispose();tray.Visible=false;tray.Dispose();};
         Try(Dashboard);
     }
     Label L(int x,int y,int w,int h,float size,bool bold){
@@ -135,7 +146,7 @@ public sealed class Pilot: Form {
         b.FlatAppearance.BorderSize=0;Controls.Add(b);return b;
     }
     void ShowStep(string title,string body,string foot,string one,Action a,string two="",Action b=null,string three="",Action c=null){
-        monitor.Stop();timer.Stop();tray.Text="ACR Pilot • verifica periodica sospesa";Text="ACR Pilot • procedura guidata";status.Visible=false;status.Tag=null;armed=hold=0;top.Text="      RISLO LAB      /      ACR    0.4.0-rc1                       "+(started?("PROVE VALIDE     "+series.Items.Count+" / 6"):"WINDOWS 11");
+        drive.Visible=mark.Visible=live.Visible=false;monitor.Stop();timer.Stop();tray.Text="ACR Pilot • verifica periodica sospesa";Text="ACR Pilot • procedura guidata";status.Visible=false;status.Tag=null;armed=hold=0;top.Text="      RISLO LAB      /      ACR    0.4.0-rc3                       "+(started?("PROVE VALIDE     "+series.Items.Count+" / 6"):"WINDOWS 11");
         heading.Text=title;info.Text=body;hint.Text=foot;
         primary.Text=one;first=a;primary.Enabled=a!=null;alt.Text=two;second=b;alt.Visible=b!=null;extra.Text=three;third=c;extra.Visible=c!=null;
     }
@@ -215,7 +226,7 @@ public sealed class Pilot: Form {
         folder=Path.Combine(engine.Vault,"Misure",DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,8));
         Engine.SafeFolder(folder);
         series=new Series();profile="A";started=true;pending=null;
-        Record("ACR 0.4.0-rc1 | "+ReportDevice()+" | "+description+" | "+(manual?"manuale":"assistito")+" | ordine ABBAAB | FG off dichiarato | PM "+Rislo.Capture.Pin);
+        Record("ACR 0.4.0-rc3 | "+ReportDevice()+" | "+description+" | "+(manual?"manuale":"assistito")+" | ordine ABBAAB | FG off dichiarato | PM "+Rislo.Capture.Pin);
         Next();
     }
     void Record(string line){File.AppendAllText(Path.Combine(folder,"registro.txt"),DateTime.UtcNow.ToString("o")+"  "+line+Environment.NewLine,Encoding.UTF8);}
@@ -297,7 +308,7 @@ public sealed class Pilot: Form {
                 throw new IOException("CSV mancante o modificato. Esito bloccato.");
         }
         string line;string decision=series.Decide(vision,out line);
-        var report=new StringBuilder("RISLO LAB  /  ACR 0.4.0-rc1   "+DateTime.UtcNow.ToString("u")+"\r\n"+ReportDevice()+"\r\n"+description+"  "+(manual?"manuale":"assistito")+"\r\nB percepito "+new[]{"migliore","uguale","peggiore"}[vision]+"\r\n"+decision+"\r\nMediane A → B   "+line+"\r\n");
+        var report=new StringBuilder("RISLO LAB  /  ACR 0.4.0-rc3   "+DateTime.UtcNow.ToString("u")+"\r\n"+ReportDevice()+"\r\n"+description+"  "+(manual?"manuale":"assistito")+"\r\nB percepito "+new[]{"migliore","uguale","peggiore"}[vision]+"\r\n"+decision+"\r\nMediane A → B   "+line+"\r\n");
         report.AppendLine("Intel PresentMon 2.6.1 x64 "+Rislo.Capture.Pin+" | FG off dichiarato, condizioni confermate");
         foreach(var s in series.Items)report.AppendLine(string.Format("{0}  {1:F2} FPS  1% low {2:F2}  P99 {3:F2} ms  oltre 33,33 ms {4:F2}%  {5:F2} s  N={6}  CSV {7}  INI {8}  Scartati {9:F3}%  {10}",s.Tag,s.Avg,s.Low,s.P99,s.Long,s.Seconds,s.Frames,s.Digest,s.Ini,s.Dropped,Path.GetFileName(s.FilePath)));
         report.AppendLine("Misure Present, non latenza o FPS visualizzati. Tre prove per profilo. Conferma su altra speciale. Soglia per metrica = max(3%, intervallo/mediana di A e B). Oltre 10% di dispersione o oltre 1% scartato in un passaggio, esito tecnico incerto.");
@@ -306,7 +317,7 @@ public sealed class Pilot: Form {
         summary=report.ToString();File.WriteAllText(Path.Combine(folder,"Risultato.txt"),summary,Encoding.UTF8);
         ShowStep("Confronto completato",decision+"\n"+line,
             "Mediane A → B. Un P99 più basso è migliore. "+(manual?"Per ripristinare A usa il menu di ACR.":"Ultimo profilo B. Per tornare ad A chiudi ACR e premi Verifica stato."),
-            "Copia risultato",()=>{CopyText("ACR Pilot 0.4.0-rc1 | "+description+" | "+(manual?"manuale":"assistito")+"\r\n"+line+"\r\n"+decision+"\r\n"+ReportDevice(),primary);},
+            "Copia risultato",()=>{CopyText("ACR Pilot 0.4.0-rc3 | "+description+" | "+(manual?"manuale":"assistito")+"\r\n"+line+"\r\n"+decision+"\r\n"+ReportDevice(),primary);},
             "Verifica stato",Dashboard,"Apri risultati",()=>Process.Start("explorer.exe","\""+folder+"\""));
     }
     [STAThread] public static void Main(){
