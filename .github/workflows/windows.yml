@@ -1,0 +1,81 @@
+name: Windows verification
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pilot-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: .NET Framework 4.8 on Windows
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - name: Check out the tested commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Build, run all core tests and reproduce the installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:TEMP = Join-Path $env:RUNNER_TEMP 'qa'
+          $env:TMP = $env:TEMP
+          New-Item -ItemType Directory -Force $env:TEMP | Out-Null
+          $run = & ./Build.ps1 -Test
+          $run | Out-Host
+          if (-not ($run -match '^PASS [1-9][0-9]*$')) { throw 'Test completion not found' }
+          $result = Get-Content out/synthetic.json -Raw | ConvertFrom-Json
+          if (($result.runs.profile -join '') -ne 'ABBAAB') { throw 'Invalid result sequence' }
+          $installer = @(Get-ChildItem out/ACR-Pilot-Setup-*.exe)
+          if ($installer.Count -ne 1) { throw 'Expected one installer' }
+          $files = @($installer[0].FullName, (Resolve-Path 'out/ACR Pilot.exe').Path)
+          $before = Get-FileHash -LiteralPath $files -Algorithm SHA256
+          & ./Build.ps1
+          $after = Get-FileHash -LiteralPath $files -Algorithm SHA256
+          if (Compare-Object $before $after -Property Hash,Path) { throw 'Rebuild mismatch' }
+          $after | ForEach-Object { Write-Host "$($_.Hash)  $(Split-Path $_.Path -Leaf)" }
+          $pm = Get-AuthenticodeSignature -LiteralPath 'out/componenti/PresentMon-2.6.1-x64.exe'
+          if ($pm.Status -ne 'Valid' -or $pm.SignerCertificate.Subject -notmatch 'Intel Corporation') { throw "Intel signature check failed ($($pm.Status))" }
+      - name: Check the real setup payload and WinForms dashboard in isolation
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') { throw 'STA required' }
+          $setup = [Reflection.Assembly]::LoadFile((Get-Item out/ACR-Pilot-Setup-*.exe).FullName)
+          $payload = $setup.GetType('Rislo.Payload',$true)
+          $files = $payload.GetMethod('Files').Invoke($null,$null)
+          $hashes = $payload.GetField('Hashes').GetValue($null)
+          $deploy = $setup.GetType('Rislo.Install',$true).GetMethod('Deploy',[Reflection.BindingFlags]'NonPublic,Static')
+          $target = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString('N'))
+          $params = New-Object 'object[]' 3
+          $params[0]=$target
+          $params[1]=$files
+          $params[2]=$hashes
+          $exe = $deploy.Invoke($null,$params)
+          if (($deploy.Invoke($null,$params)) -ne $exe) { throw 'Repeated deployment changed path' }
+          if ((Get-FileHash -LiteralPath $exe).Hash -ne (Get-FileHash -LiteralPath 'out/ACR Pilot.exe').Hash) { throw 'Payload mismatch' }
+          Add-Type -AssemblyName System.Windows.Forms
+          $app = [Reflection.Assembly]::LoadFile($exe)
+          $form = [Activator]::CreateInstance($app.GetType('Rislo.Pilot',$true))
+          try {
+            $form.Show()
+            [Windows.Forms.Application]::DoEvents()
+            $button = @($form.Controls | Where-Object { $_.Text -eq 'Copia stato' -and $_.Visible })
+            if ($button.Count -ne 1) { throw 'Dashboard failed to load' }
+            $timer = $form.GetType().GetField('monitor',[Reflection.BindingFlags]'NonPublic,Instance').GetValue($form)
+            if (-not $timer.Enabled -or $timer.Interval -ne 4000) { throw 'Unexpected monitor state' }
+            $form.WindowState='Minimized'
+            $deadline = [DateTime]::UtcNow.AddSeconds(5)
+            while ([DateTime]::UtcNow -lt $deadline) { [Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
+            if (-not $timer.Enabled) { throw 'Monitor stopped when minimized' }
+            Write-Host 'PASS isolated deployment, repeat deployment, WinForms dashboard, minimized monitor'
+          } finally { $form.Close(); $form.Dispose() }
+          Write-Host 'No game, ETW capture, physical controller or handheld benchmark in this job.'
